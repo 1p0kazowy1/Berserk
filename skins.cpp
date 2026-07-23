@@ -39,6 +39,12 @@ namespace S
     std::vector<KnivesData> knives;
     std::vector<c_dumped_item> m_dumped_items;
 
+    static void CopyEconItemIds(C_EconItemView* dst, C_EconItemView* src) {
+        dst->m_iItemID() = src->m_iItemID();
+        dst->m_iItemIDHigh() = src->m_iItemIDHigh();
+        dst->m_iItemIDLow() = src->m_iItemIDLow();
+    }
+
     void clear_hud(C_EconItemView* pWeaponItemView) {
         printf("clear\n");
         auto* pCCSGO_HudWeaponSelection = CCSGOHudElement::Find<CCSGO_HudWeaponSelection>("HudWeaponSelection");
@@ -87,9 +93,7 @@ namespace S
                 updateFrames = 3;
                 pGloves->m_iItemDefinitionIndex() = pTargetGlovesItemView->m_iItemDefinitionIndex();
 
-                pGloves->m_iItemID() = pTargetGlovesItemView->m_iItemID();
-                pGloves->m_iItemIDHigh() = pTargetGlovesItemView->m_iItemIDHigh();
-                pGloves->m_iItemIDLow() = pTargetGlovesItemView->m_iItemIDLow();
+                CopyEconItemIds(pGloves, pTargetGlovesItemView);
                 pGloves->m_iAccountID() = pTargetGlovesItemView->m_iAccountID();
 
 
@@ -204,9 +208,7 @@ namespace S
 
 
         // if (pWeaponItemView->m_iAccountID() != uint32_t(pInventory->GetOwner().m_id)) return;
-        pWeaponItemView->m_iItemID() = pWeaponInLoadoutItemView->m_iItemID();
-        pWeaponItemView->m_iItemIDHigh() = pWeaponInLoadoutItemView->m_iItemIDHigh();
-        pWeaponItemView->m_iItemIDLow() = pWeaponInLoadoutItemView->m_iItemIDLow();
+        CopyEconItemIds(pWeaponItemView, pWeaponInLoadoutItemView);
         pWeaponItemView->m_iAccountID() = uint32_t(pInventory->GetOwner().m_id);
 
         pWeaponItemView->m_bDisallowSOCm() = false;
@@ -310,9 +312,7 @@ namespace S
         static float flLastSpawnTimeIndex = 0.f;
         auto pawn = C_CSPlayerPawn::GetLocalPawn();
 
-        pWeaponItemView->m_iItemID() = pWeaponInLoadoutItemView->m_iItemID();
-        pWeaponItemView->m_iItemIDHigh() = pWeaponInLoadoutItemView->m_iItemIDHigh();
-        pWeaponItemView->m_iItemIDLow() = pWeaponInLoadoutItemView->m_iItemIDLow();
+        CopyEconItemIds(pWeaponItemView, pWeaponInLoadoutItemView);
         pWeaponItemView->m_iAccountID() = uint32_t(pInventory->GetOwner().m_id);
 
         pWeaponItemView->m_bDisallowSOCm() = false;

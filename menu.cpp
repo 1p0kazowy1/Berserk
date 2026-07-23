@@ -484,29 +484,9 @@ void RenderInventoryWindow() {
                 bool pressed = DrawTileButtonBottomText(c.title, ImVec2(btnW, btnH), 0); // categories - consumer grade
                 if (catIcons[c.iconIdx])
                 {
-                    ImDrawList* dl = ImGui::GetWindowDrawList();
                     ImVec2 min = pos;
                     ImVec2 max = ImVec2(pos.x + btnW, pos.y + btnH);
-                    ImVec2 pad = ImGui::GetStyle().FramePadding;
-                    float textAreaH = ImGui::CalcTextSize("A").y + pad.y * 2.0f;
-                    ImVec2 iconAreaMin = ImVec2(min.x + pad.x, min.y + pad.y);
-                    ImVec2 iconAreaMax = ImVec2(max.x - pad.x, max.y - textAreaH - pad.y);
-
-                    ImVec2 imgSize = catIcons[c.iconIdx]->GetImageSize();
-                    float availW = iconAreaMax.x - iconAreaMin.x;
-                    float availH = iconAreaMax.y - iconAreaMin.y;
-                    float scale = 1.0f;
-                    if (imgSize.x > 0.f && imgSize.y > 0.f)
-                    {
-                        float scaleW = availW / imgSize.x;
-                        float scaleH = availH / imgSize.y;
-                        scale = (scaleW < scaleH ? scaleW : scaleH);
-                    }
-                    ImVec2 drawSize = ImVec2(imgSize.x * scale, imgSize.y * scale);
-                    ImVec2 center = ImVec2((iconAreaMin.x + iconAreaMax.x) * 0.5f, (iconAreaMin.y + iconAreaMax.y) * 0.5f);
-                    ImVec2 imgMin = ImVec2(center.x - drawSize.x * 0.5f, center.y - drawSize.y * 0.5f);
-                    ImVec2 imgMax = ImVec2(center.x + drawSize.x * 0.5f, center.y + drawSize.y * 0.5f);
-                    dl->AddImageRounded((ImTextureID)catIcons[c.iconIdx]->GetNativeTexture(), imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), GetColorWithAlpha(IM_COL32_WHITE), 4.0f, ImDrawFlags_RoundCornersAll);
+                    W::DrawTileImage(ImGui::GetWindowDrawList(), catIcons[c.iconIdx], min, max, 4.0f);
                 }
                 if (pressed)
                 {
@@ -572,28 +552,9 @@ void RenderInventoryWindow() {
                     bool pressed = DrawTileButtonBottomText(displayName.c_str(), ImVec2(btnW, btnH), pSkin->m_rarity);
                     
                     if (pSkin->m_image) {
-                        ImDrawList* dl = ImGui::GetWindowDrawList();
                         ImVec2 min = pos;
                         ImVec2 max = ImVec2(pos.x + btnW, pos.y + btnH);
-                        ImVec2 pad = ImGui::GetStyle().FramePadding;
-                        float textAreaH = ImGui::CalcTextSize("A").y + pad.y * 2.0f;
-                        ImVec2 iconAreaMin = ImVec2(min.x + pad.x, min.y + pad.y);
-                        ImVec2 iconAreaMax = ImVec2(max.x - pad.x, max.y - textAreaH - pad.y);
-
-                        ImVec2 imgSize = pSkin->m_image->GetImageSize();
-                        float availW = iconAreaMax.x - iconAreaMin.x;
-                        float availH = iconAreaMax.y - iconAreaMin.y;
-                        float scale = 1.0f;
-                        if (imgSize.x > 0.f && imgSize.y > 0.f) {
-                            float scaleW = availW / imgSize.x;
-                            float scaleH = availH / imgSize.y;
-                            scale = (scaleW < scaleH ? scaleW : scaleH);
-                        }
-                        ImVec2 drawSize = ImVec2(imgSize.x * scale, imgSize.y * scale);
-                        ImVec2 center = ImVec2((iconAreaMin.x + iconAreaMax.x) * 0.5f, (iconAreaMin.y + iconAreaMax.y) * 0.5f);
-                        ImVec2 imgMin = ImVec2(center.x - drawSize.x * 0.5f, center.y - drawSize.y * 0.5f);
-                        ImVec2 imgMax = ImVec2(center.x + drawSize.x * 0.5f, center.y + drawSize.y * 0.5f);
-                        dl->AddImageRounded((ImTextureID)pSkin->m_image->GetNativeTexture(), imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), GetColorWithAlpha(IM_COL32_WHITE), 2.0f, ImDrawFlags_RoundCornersAll);
+                        W::DrawTileImage(ImGui::GetWindowDrawList(), pSkin->m_image, min, max, 2.0f);
                     }
                     
                     if (pressed) {
@@ -701,30 +662,9 @@ void RenderInventoryWindow() {
                 bool pressed = DrawTileButtonBottomText(item.m_name.c_str(), ImVec2(btnW, btnH), item.m_rarity);
                 if (item.m_image)
                 {
-                    ImDrawList* dl = ImGui::GetWindowDrawList();
                     ImVec2 min = pos;
                     ImVec2 max = ImVec2(pos.x + btnW, pos.y + btnH);
-                    // Зарезервируем область под подпись снизу
-                    ImVec2 pad = ImGui::GetStyle().FramePadding;
-                    float textAreaH = ImGui::CalcTextSize("A").y + pad.y * 2.0f;
-                    ImVec2 iconAreaMin = ImVec2(min.x + pad.x, min.y + pad.y);
-                    ImVec2 iconAreaMax = ImVec2(max.x - pad.x, max.y - textAreaH - pad.y);
-
-                    ImVec2 imgSize = item.m_image->GetImageSize();
-                    float availW = iconAreaMax.x - iconAreaMin.x;
-                    float availH = iconAreaMax.y - iconAreaMin.y;
-                    float scale = 1.0f;
-                    if (imgSize.x > 0.f && imgSize.y > 0.f)
-                    {
-                        float scaleW = availW / imgSize.x;
-                        float scaleH = availH / imgSize.y;
-                        scale = (scaleW < scaleH ? scaleW : scaleH);
-                    }
-                    ImVec2 drawSize = ImVec2(imgSize.x * scale, imgSize.y * scale);
-                    ImVec2 center = ImVec2((iconAreaMin.x + iconAreaMax.x) * 0.5f, (iconAreaMin.y + iconAreaMax.y) * 0.5f);
-                    ImVec2 imgMin = ImVec2(center.x - drawSize.x * 0.5f, center.y - drawSize.y * 0.5f);
-                    ImVec2 imgMax = ImVec2(center.x + drawSize.x * 0.5f, center.y + drawSize.y * 0.5f);
-                    dl->AddImageRounded((ImTextureID)item.m_image->GetNativeTexture(), imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), GetColorWithAlpha(IM_COL32_WHITE), 2.0f, ImDrawFlags_RoundCornersAll);
+                    W::DrawTileImage(ImGui::GetWindowDrawList(), item.m_image, min, max, 2.0f);
                 }
                 if (pressed)
                 {
@@ -817,29 +757,9 @@ void RenderInventoryWindow() {
                         bool pressed = DrawTileButtonBottomText(skin.m_name.c_str(), ImVec2(sBtnW, sBtnH), skin.m_rarity);
                         if (skin.m_image)
                         {
-                            ImDrawList* dl = ImGui::GetWindowDrawList();
                             ImVec2 min = pos;
                             ImVec2 max = ImVec2(pos.x + sBtnW, pos.y + sBtnH);
-                            ImVec2 pad = ImGui::GetStyle().FramePadding;
-                            float textAreaH = ImGui::CalcTextSize("A").y + pad.y * 2.0f;
-                            ImVec2 iconAreaMin = ImVec2(min.x + pad.x, min.y + pad.y);
-                            ImVec2 iconAreaMax = ImVec2(max.x - pad.x, max.y - textAreaH - pad.y);
-
-                            ImVec2 imgSize = skin.m_image->GetImageSize();
-                            float availW = iconAreaMax.x - iconAreaMin.x;
-                            float availH = iconAreaMax.y - iconAreaMin.y;
-                            float scale = 1.0f;
-                            if (imgSize.x > 0.f && imgSize.y > 0.f)
-                            {
-                                float scaleW = availW / imgSize.x;
-                                float scaleH = availH / imgSize.y;
-                                scale = (scaleW < scaleH ? scaleW : scaleH);
-                            }
-                            ImVec2 drawSize = ImVec2(imgSize.x * scale, imgSize.y * scale);
-                            ImVec2 center = ImVec2((iconAreaMin.x + iconAreaMax.x) * 0.5f, (iconAreaMin.y + iconAreaMax.y) * 0.5f);
-                            ImVec2 imgMin = ImVec2(center.x - drawSize.x * 0.5f, center.y - drawSize.y * 0.5f);
-                            ImVec2 imgMax = ImVec2(center.x + drawSize.x * 0.5f, center.y + drawSize.y * 0.5f);
-                            dl->AddImageRounded((ImTextureID)skin.m_image->GetNativeTexture(), imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), GetColorWithAlpha(IM_COL32_WHITE), 2.0f, ImDrawFlags_RoundCornersAll);
+                            W::DrawTileImage(ImGui::GetWindowDrawList(), skin.m_image, min, max, 2.0f);
                         }
                         if (pressed)
                         {

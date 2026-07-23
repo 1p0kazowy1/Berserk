@@ -53,6 +53,31 @@ ImVec4 ImLerpVec4(const ImVec4& a, const ImVec4& b, float t) {
     );
 }
 namespace W {
+    void DrawTileImage(ImDrawList* dl, CImageProxySource* image, const ImVec2& tileMin, const ImVec2& tileMax, float rounding, float offsetY) {
+        if (!dl || !image)
+            return;
+
+        ImVec2 pad = ImGui::GetStyle().FramePadding;
+        float textAreaH = ImGui::CalcTextSize("A").y + pad.y * 2.0f;
+        ImVec2 iconAreaMin = ImVec2(tileMin.x + pad.x, tileMin.y + pad.y);
+        ImVec2 iconAreaMax = ImVec2(tileMax.x - pad.x, tileMax.y - textAreaH - pad.y);
+
+        ImVec2 imgSize = image->GetImageSize();
+        float availW = iconAreaMax.x - iconAreaMin.x;
+        float availH = iconAreaMax.y - iconAreaMin.y;
+        float scale = 1.0f;
+        if (imgSize.x > 0.f && imgSize.y > 0.f) {
+            float scaleW = availW / imgSize.x;
+            float scaleH = availH / imgSize.y;
+            scale = (scaleW < scaleH ? scaleW : scaleH);
+        }
+        ImVec2 drawSize = ImVec2(imgSize.x * scale, imgSize.y * scale);
+        ImVec2 center = ImVec2((iconAreaMin.x + iconAreaMax.x) * 0.5f, (iconAreaMin.y + iconAreaMax.y) * 0.5f);
+        ImVec2 imgMin = ImVec2(center.x - drawSize.x * 0.5f, center.y - drawSize.y * 0.5f + offsetY);
+        ImVec2 imgMax = ImVec2(center.x + drawSize.x * 0.5f, center.y + drawSize.y * 0.5f + offsetY);
+        dl->AddImageRounded((ImTextureID)image->GetNativeTexture(), imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), GetColorWithAlpha(IM_COL32_WHITE), rounding, ImDrawFlags_RoundCornersAll);
+    }
+
     void DrawLogo()
     {
         float boxSize = 25.0f; 
@@ -77,8 +102,13 @@ namespace W {
         ImGui::Text("EMESERK");
     }
 
-    bool AnimatedTabButton(const char* label, int tab_index, bool is_active, ImVec2 size) {
-        ImGui::PushID(tab_index);
+    // Shared implementation for the animated tab/button widgets. Draws an animated
+    // (hover/press/active) rounded button and reserves layout space for it. The caller
+    // supplies whether the button is active, an id prefix for the InvisibleButton, and
+    // the per-widget animation state map.
+    static bool DrawAnimatedButton(const char* label, int id, ImVec2 size, bool is_active,
+        const char* id_prefix, std::map<int, TabAnimation>& anims) {
+        ImGui::PushID(id);
 
         ImDrawList* draw_list = ImGui::GetWindowDrawList();
         ImVec2 pos = ImGui::GetCursorScreenPos();
@@ -94,16 +124,16 @@ namespace W {
 
         float dt = ImGui::GetIO().DeltaTime;
 
-        static std::map<int, TabAnimation> tabs;
+        TabAnimation& anim = anims[id];
 
         float target_hover = is_hovered ? 1.0f : 0.0f;
-        tabs[tab_index].hover_alpha = ImLerp(tabs[tab_index].hover_alpha, target_hover, dt * 8.0f);
+        anim.hover_alpha = ImLerp(anim.hover_alpha, target_hover, dt * 8.0f);
 
         float target_active = is_active ? 1.0f : 0.0f;
-        tabs[tab_index].active_alpha = ImLerp(tabs[tab_index].active_alpha, target_active, dt * 6.0f);
+        anim.active_alpha = ImLerp(anim.active_alpha, target_active, dt * 6.0f);
 
         float target_scale = is_pressed ? 0.95f : 1.0f;
-        tabs[tab_index].press_scale = ImLerp(tabs[tab_index].press_scale, target_scale, dt * 15.0f);
+        anim.press_scale = ImLerp(anim.press_scale, target_scale, dt * 15.0f);
 
         ImU32 base_color = IM_COL32(15, 15, 15, 255);
         ImU32 hover_color = IM_COL32(60, 60, 65, 255);
@@ -111,21 +141,21 @@ namespace W {
 
         ImVec4 bg_color_vec = ImGui::ColorConvertU32ToFloat4(base_color);
 
-        if (tabs[tab_index].hover_alpha > 0.0f) {
+        if (anim.hover_alpha > 0.0f) {
             ImVec4 hover_vec = ImGui::ColorConvertU32ToFloat4(hover_color);
-            bg_color_vec = ImLerpVec4(bg_color_vec, hover_vec, tabs[tab_index].hover_alpha);
+            bg_color_vec = ImLerpVec4(bg_color_vec, hover_vec, anim.hover_alpha);
         }
 
-        if (tabs[tab_index].active_alpha > 0.0f) {
+        if (anim.active_alpha > 0.0f) {
             ImVec4 active_vec = ImGui::ColorConvertU32ToFloat4(active_color);
-            bg_color_vec = ImLerpVec4(bg_color_vec, active_vec, tabs[tab_index].active_alpha);
+            bg_color_vec = ImLerpVec4(bg_color_vec, active_vec, anim.active_alpha);
         }
 
         bg_color_vec.w *= SDK::menuAlpha;
 
         ImU32 final_bg_color = ImGui::ColorConvertFloat4ToU32(bg_color_vec);
 
-        ImVec2 scaled_size = ImVec2(size.x * tabs[tab_index].press_scale, size.y * tabs[tab_index].press_scale);
+        ImVec2 scaled_size = ImVec2(size.x * anim.press_scale, size.y * anim.press_scale);
         ImVec2 offset = ImVec2((size.x - scaled_size.x) * 0.5f, (size.y - scaled_size.y) * 0.5f);
         ImVec2 scaled_pos = ImVec2(pos.x + offset.x, pos.y + offset.y);
 
@@ -133,15 +163,15 @@ namespace W {
             final_bg_color, 6.0f);
 
         ImU32 border_color = is_active ? IM_COL32(255, 70, 70, 255) : IM_COL32(80, 80, 85, 255);
-        float border_alpha = 0.7f + tabs[tab_index].hover_alpha * 0.3f + tabs[tab_index].active_alpha * 0.3f;
+        float border_alpha = 0.7f + anim.hover_alpha * 0.3f + anim.active_alpha * 0.3f;
         ImVec4 border_vec = ImGui::ColorConvertU32ToFloat4(border_color);
         border_vec.w *= border_alpha * SDK::menuAlpha;
         draw_list->AddRect(scaled_pos, ImVec2(scaled_pos.x + scaled_size.x, scaled_pos.y + scaled_size.y),
             ImGui::ColorConvertFloat4ToU32(border_vec), 6.0f, 0, 1.5f);
 
-        if (is_active && tabs[tab_index].active_alpha > 0.5f) {
+        if (is_active && anim.active_alpha > 0.5f) {
             float glow_intensity = 0.4f + 0.3f * sinf(ImGui::GetTime() * 2.5f);
-            ImU32 glow_color = IM_COL32(255, 100, 100, (int)(80 * glow_intensity * tabs[tab_index].active_alpha * SDK::menuAlpha));
+            ImU32 glow_color = IM_COL32(255, 100, 100, (int)(80 * glow_intensity * anim.active_alpha * SDK::menuAlpha));
             draw_list->AddRect(ImVec2(scaled_pos.x - 2, scaled_pos.y - 2),
                 ImVec2(scaled_pos.x + scaled_size.x + 2, scaled_pos.y + scaled_size.y + 2),
                 glow_color, 8.0f, 0, 2.0f);
@@ -157,7 +187,7 @@ namespace W {
         if (is_active) {
             ImVec4 active_text = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
             ImVec4 red_tint = ImVec4(1.0f, 0.9f, 0.9f, 1.0f);
-            ImVec4 final_text = ImLerpVec4(active_text, red_tint, tabs[tab_index].active_alpha * 0.3f);
+            ImVec4 final_text = ImLerpVec4(active_text, red_tint, anim.active_alpha * 0.3f);
             text_color = ImGui::ColorConvertFloat4ToU32(final_text);
         }
 
@@ -167,117 +197,25 @@ namespace W {
 
         draw_list->AddText(text_pos, text_color, label);
 
-        ImGui::InvisibleButton(("##tab_" + std::string(label)).c_str(), size);
+        ImGui::InvisibleButton((std::string(id_prefix) + label).c_str(), size);
 
         ImGui::PopID();
         return was_clicked;
+    }
+
+    bool AnimatedTabButton(const char* label, int tab_index, bool is_active, ImVec2 size) {
+        static std::map<int, TabAnimation> tabs;
+        return DrawAnimatedButton(label, tab_index, size, is_active, "##tab_", tabs);
     }
 
     bool AnimatedButton(const char* label, int button_index, ImVec2 size, bool is_tab_mode, bool* tab_state) {
         if (size.x <= 0 || size.y <= 0) {
             return false;
         }
-        
-        ImGui::PushID(button_index);
-
-        ImDrawList* draw_list = ImGui::GetWindowDrawList();
-        ImVec2 pos = ImGui::GetCursorScreenPos();
-
-        bool is_hovered = ImGui::IsMouseHoveringRect(pos, ImVec2(pos.x + size.x, pos.y + size.y));
-        bool is_pressed = is_hovered && ImGui::IsMouseDown(0);
-        bool was_clicked = false;
-
-        if (is_hovered && ImGui::IsMouseReleased(0)) {
-            was_clicked = true;
-        }
-
-        float dt = ImGui::GetIO().DeltaTime;
 
         static std::map<int, TabAnimation> button_animations;
-
-        bool is_active = false;
-        if (is_tab_mode && tab_state) {
-            is_active = *tab_state;
-        }
-
-        float target_hover = is_hovered ? 1.0f : 0.0f;
-        button_animations[button_index].hover_alpha = ImLerp(button_animations[button_index].hover_alpha, target_hover, dt * 8.0f);
-
-        float target_active = (is_tab_mode && is_active) ? 1.0f : 0.0f;
-        button_animations[button_index].active_alpha = ImLerp(button_animations[button_index].active_alpha, target_active, dt * 6.0f);
-
-        float target_scale = is_pressed ? 0.95f : 1.0f;
-        button_animations[button_index].press_scale = ImLerp(button_animations[button_index].press_scale, target_scale, dt * 15.0f);
-
-        ImU32 base_color = IM_COL32(15, 15, 15, 255);
-        ImU32 hover_color = IM_COL32(60, 60, 65, 255);
-        ImU32 active_color = IM_COL32(220, 50, 50, 255); 
-
-        ImVec4 bg_color_vec = ImGui::ColorConvertU32ToFloat4(base_color);
-
-        if (button_animations[button_index].hover_alpha > 0.0f) {
-            ImVec4 hover_vec = ImGui::ColorConvertU32ToFloat4(hover_color);
-            bg_color_vec = ImLerpVec4(bg_color_vec, hover_vec, button_animations[button_index].hover_alpha);
-        }
-
-        if (button_animations[button_index].active_alpha > 0.0f) {
-            ImVec4 active_vec = ImGui::ColorConvertU32ToFloat4(active_color);
-            bg_color_vec = ImLerpVec4(bg_color_vec, active_vec, button_animations[button_index].active_alpha);
-        }
-
-        bg_color_vec.w *= SDK::menuAlpha;
-
-        ImU32 final_bg_color = ImGui::ColorConvertFloat4ToU32(bg_color_vec);
-
-        ImVec2 scaled_size = ImVec2(size.x * button_animations[button_index].press_scale, size.y * button_animations[button_index].press_scale);
-        ImVec2 offset = ImVec2((size.x - scaled_size.x) * 0.5f, (size.y - scaled_size.y) * 0.5f);
-        ImVec2 scaled_pos = ImVec2(pos.x + offset.x, pos.y + offset.y);
-
-        draw_list->AddRectFilled(scaled_pos, ImVec2(scaled_pos.x + scaled_size.x, scaled_pos.y + scaled_size.y),
-            final_bg_color, 6.0f);
-
-        ImU32 border_color = (is_tab_mode && is_active) ? IM_COL32(255, 70, 70, 255) : IM_COL32(80, 80, 85, 255);
-        float border_alpha = 0.7f + button_animations[button_index].hover_alpha * 0.3f + button_animations[button_index].active_alpha * 0.3f;
-        ImVec4 border_vec = ImGui::ColorConvertU32ToFloat4(border_color);
-        border_vec.w *= border_alpha * SDK::menuAlpha;
-        draw_list->AddRect(scaled_pos, ImVec2(scaled_pos.x + scaled_size.x, scaled_pos.y + scaled_size.y),
-            ImGui::ColorConvertFloat4ToU32(border_vec), 6.0f, 0, 1.5f);
-
-        if (is_tab_mode && is_active && button_animations[button_index].active_alpha > 0.5f) {
-            float glow_intensity = 0.4f + 0.3f * sinf(ImGui::GetTime() * 2.5f);
-            ImU32 glow_color = IM_COL32(255, 100, 100, (int)(80 * glow_intensity * button_animations[button_index].active_alpha * SDK::menuAlpha));
-            draw_list->AddRect(ImVec2(scaled_pos.x - 2, scaled_pos.y - 2),
-                ImVec2(scaled_pos.x + scaled_size.x + 2, scaled_pos.y + scaled_size.y + 2),
-                glow_color, 8.0f, 0, 2.0f);
-        }
-
-        ImVec2 text_size = ImGui::CalcTextSize(label);
-        ImVec2 text_pos = ImVec2(
-            scaled_pos.x + (scaled_size.x - text_size.x) * 0.5f,
-            scaled_pos.y + (scaled_size.y - text_size.y) * 0.5f
-        );
-
-        // Цвет текста с анимацией
-        ImU32 text_color = IM_COL32(255, 255, 255, 255);
-        if (is_tab_mode && is_active) {
-            ImVec4 active_text = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
-            ImVec4 red_tint = ImVec4(1.0f, 0.9f, 0.9f, 1.0f);
-            ImVec4 final_text = ImLerpVec4(active_text, red_tint, button_animations[button_index].active_alpha * 0.3f);
-            text_color = ImGui::ColorConvertFloat4ToU32(final_text);
-        }
-
-        // Применяем анимацию меню к альфа-каналу текста
-        ImVec4 text_vec = ImGui::ColorConvertU32ToFloat4(text_color);
-        text_vec.w *= SDK::menuAlpha;
-        text_color = ImGui::ColorConvertFloat4ToU32(text_vec);
-
-        draw_list->AddText(text_pos, text_color, label);
-
-        // Резервируем место для кнопки
-        ImGui::InvisibleButton(("##btn_" + std::string(label)).c_str(), size);
-
-        ImGui::PopID();
-        return was_clicked;
+        bool is_active = (is_tab_mode && tab_state) ? *tab_state : false;
+        return DrawAnimatedButton(label, button_index, size, is_active, "##btn_", button_animations);
     }
 
     void RenderSkinManagerWindow() {
@@ -401,31 +339,9 @@ namespace W {
                 if (skinImage) {
                     CImageProxySource* imageProxy = (CImageProxySource*)skinImage;
                     if (imageProxy) {
-                        ImDrawList* dl = ImGui::GetWindowDrawList();
                         ImVec2 min = pos;
                         ImVec2 max = ImVec2(pos.x + tileWidth, pos.y + tileHeight);
-                        ImVec2 pad = ImGui::GetStyle().FramePadding;
-                        float textAreaH = ImGui::CalcTextSize("A").y + pad.y * 2.0f;
-                        ImVec2 iconAreaMin = ImVec2(min.x + pad.x, min.y + pad.y);
-                        ImVec2 iconAreaMax = ImVec2(max.x - pad.x, max.y - textAreaH - pad.y);
-
-                        ImVec2 imgSize = imageProxy->GetImageSize();
-                        float availW = iconAreaMax.x - iconAreaMin.x;
-                        float availH = iconAreaMax.y - iconAreaMin.y;
-                        float scale = 1.0f;
-                        if (imgSize.x > 0.f && imgSize.y > 0.f) {
-                            float scaleW = availW / imgSize.x;
-                            float scaleH = availH / imgSize.y;
-                            scale = (scaleW < scaleH ? scaleW : scaleH);
-                        }
-                        ImVec2 drawSize = ImVec2(imgSize.x * scale, imgSize.y * scale);
-                        ImVec2 center = ImVec2((iconAreaMin.x + iconAreaMax.x) * 0.5f, (iconAreaMin.y + iconAreaMax.y) * 0.5f);
-                        float offsetY = 8.0f; // сколько пикселей вниз опустить
-                        ImVec2 imgMin = ImVec2(center.x - drawSize.x * 0.5f, center.y - drawSize.y * 0.5f + offsetY);
-                        ImVec2 imgMax = ImVec2(center.x + drawSize.x * 0.5f, center.y + drawSize.y * 0.5f + offsetY);
-
-
-                        dl->AddImageRounded((ImTextureID)imageProxy->GetNativeTexture(), imgMin, imgMax, ImVec2(0, 0), ImVec2(1, 1), GetColorWithAlpha(IM_COL32_WHITE), 2.0f, ImDrawFlags_RoundCornersAll);
+                        DrawTileImage(ImGui::GetWindowDrawList(), imageProxy, min, max, 2.0f, 8.0f);
                     }
                 }
                 
@@ -535,28 +451,24 @@ namespace W {
         ImGui::EndChild();
     }
 
-    std::string GetLocalizedWeaponName(const std::string& weaponTag) {
-        if (weaponTag.empty() || !I::localize) {
-            return "Unknown Weapon";
+    static std::string GetLocalizedName(const std::string& tag, const char* fallback) {
+        if (tag.empty() || !I::localize) {
+            return fallback;
         }
-        
-        std::string localized = I::localize->find_key(weaponTag.c_str());
+
+        std::string localized = I::localize->find_key(tag.c_str());
         if (localized.empty() || localized[0] == '#') {
-            return weaponTag; // Return tag if localization failed
+            return tag; // Return tag if localization failed
         }
         return localized;
     }
 
+    std::string GetLocalizedWeaponName(const std::string& weaponTag) {
+        return GetLocalizedName(weaponTag, "Unknown Weapon");
+    }
+
     std::string GetLocalizedSkinName(const std::string& skinTag) {
-        if (skinTag.empty() || !I::localize) {
-            return "Unknown Skin";
-        }
-        
-        std::string localized = I::localize->find_key(skinTag.c_str());
-        if (localized.empty() || localized[0] == '#') {
-            return skinTag; // Return tag if localization failed
-        }
-        return localized;
+        return GetLocalizedName(skinTag, "Unknown Skin");
     }
 
     std::string GetSkinImagePath(const std::string& weaponTag, const std::string& skinToken) {
