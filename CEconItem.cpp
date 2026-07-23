@@ -1,10 +1,16 @@
 ﻿#include "memory.h"
 #include "interfaces.h"
+#include <cstdio>
 CEconItem* CEconItem::CreateInstance()
 {
 
 	using fnCreateSharedObjectSubclassEconItem = CEconItem * (__cdecl*)();
 	static fnCreateSharedObjectSubclassEconItem oCreateSharedObjectSubclassEconItem = reinterpret_cast<fnCreateSharedObjectSubclassEconItem>(M::FindPattern(L"client.dll", "48 83 EC 28 B9 48 00 00 00 E8 ? ? ? ? 48 85"));
+
+	if (!oCreateSharedObjectSubclassEconItem) {
+		printf("[E] Failed to resolve CEconItem::CreateInstance\n");
+		return nullptr;
+	}
 
 	return oCreateSharedObjectSubclassEconItem();
 }
@@ -12,7 +18,12 @@ void SetDynamicAttributeValueString(CEconItem* econ, int index, const char* valu
 	if (!econ)
 		return;
 
-	C_EconItemSchema* pItemSchema = I::iclient->get_econ_item_system()->get_econ_item_schema();
+	if (!I::iclient)
+		return;
+	auto pItemSystem = I::iclient->get_econ_item_system();
+	if (!pItemSystem)
+		return;
+	C_EconItemSchema* pItemSchema = pItemSystem->get_econ_item_schema();
 	if (!pItemSchema)
 		return;
 
@@ -36,7 +47,12 @@ void SetDynamicAttributeValueString(CEconItem* econ, int index, const char* valu
 
 void CEconItem::SetDynamicAttributeValue(int index, void* value)
 {
-	C_EconItemSchema* pItemSchema = I::iclient->get_econ_item_system()->get_econ_item_schema();
+	if (!I::iclient)
+		return;
+	auto pItemSystem = I::iclient->get_econ_item_system();
+	if (!pItemSystem)
+		return;
+	C_EconItemSchema* pItemSchema = pItemSystem->get_econ_item_schema();
 
 	if (!pItemSchema)
 		return;

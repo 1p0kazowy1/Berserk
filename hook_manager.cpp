@@ -92,7 +92,7 @@ namespace D
 	{
 		//  printf("hk %d\n", curStage);
 		H::hkFrameStage.GetOriginal()(_this, curStage);
-		if (!I::engine && !I::engine->is_in_game()) return;
+		if (!I::engine || !I::engine->is_in_game()) return;
 		if (curStage == 6) {
 
 

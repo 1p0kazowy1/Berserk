@@ -123,6 +123,40 @@ static bool ParseBool(const std::string& v, bool def)
 	return def;
 }
 
+// Safe numeric conversion helpers. The hand-rolled JSON parsers below run on
+// user-editable config files, so malformed values must not throw out of the
+// parser (std::sto* throw std::invalid_argument / std::out_of_range). On
+// failure we keep the provided default instead of propagating the exception.
+static uint64_t ParseU64(const std::string& v, uint64_t def = 0)
+{
+	try { return std::stoull(v); }
+	catch (const std::exception&) { return def; }
+}
+
+static int ParseInt(const std::string& v, int def = 0)
+{
+	try { return std::stoi(v); }
+	catch (const std::exception&) { return def; }
+}
+
+static unsigned int ParseUInt(const std::string& v, unsigned int def = 0)
+{
+	try { return static_cast<unsigned int>(std::stoul(v)); }
+	catch (const std::exception&) { return def; }
+}
+
+static float ParseFloat(const std::string& v, float def = 0.0f)
+{
+	try { return std::stof(v); }
+	catch (const std::exception&) { return def; }
+}
+
+static long long ParseLL(const std::string& v, long long def = 0)
+{
+	try { return std::stoll(v); }
+	catch (const std::exception&) { return def; }
+}
+
 static std::string EquippedItemToJson(const EquippedItemInfo& item)
 {
 	char buf[256];
@@ -175,10 +209,10 @@ static std::vector<EquippedItemInfo> ParseEquippedJsonArray(const std::string& t
 			while (val_end < obj.size() && obj[val_end] != ',' && obj[val_end] != '}') val_end++;
 			std::string raw = Trim(obj.substr(vstart, val_end - vstart));
 
-			if (key == "itemID") item.itemID = std::stoull(raw);
-			else if (key == "team") item.team = std::stoi(raw);
-			else if (key == "slot") item.slot = std::stoi(raw);
-			else if (key == "timestamp") item.timestamp = (time_t)std::stoll(raw);
+			if (key == "itemID") item.itemID = ParseU64(raw);
+			else if (key == "team") item.team = ParseInt(raw);
+			else if (key == "slot") item.slot = ParseInt(raw);
+			else if (key == "timestamp") item.timestamp = (time_t)ParseLL(raw);
 
 			o = val_end;
 			if (o < obj.size() && obj[o] == ',') o++;
@@ -231,16 +265,16 @@ static std::vector<PersistedEconItem> ParseJsonArray(const std::string& text)
 			while (val_end < obj.size() && obj[val_end] != ',' && obj[val_end] != '}') val_end++;
 			std::string raw = Trim(obj.substr(vstart, val_end - vstart));
 			// assign
-			if (key == "itemID") item.itemID = std::stoull(raw);
-			else if (key == "defIndex") item.defIndex = (unsigned int)std::stoul(raw);
-			else if (key == "quality") item.quality = std::stoi(raw);
-			else if (key == "rarity") item.rarity = std::stoi(raw);
-			else if (key == "paintKit") item.paintKit = (float)std::stof(raw);
-			else if (key == "paintSeed") item.paintSeed = (float)std::stof(raw);
-			else if (key == "paintWear") item.paintWear = (float)std::stof(raw);
+			if (key == "itemID") item.itemID = ParseU64(raw);
+			else if (key == "defIndex") item.defIndex = ParseUInt(raw);
+			else if (key == "quality") item.quality = ParseInt(raw);
+			else if (key == "rarity") item.rarity = ParseInt(raw);
+			else if (key == "paintKit") item.paintKit = ParseFloat(raw);
+			else if (key == "paintSeed") item.paintSeed = ParseFloat(raw);
+			else if (key == "paintWear") item.paintWear = ParseFloat(raw);
 			else if (key == "legacy") item.legacy = ParseBool(raw, false);
 			else if (key == "unusual") item.unusual = ParseBool(raw, false);
-			else if (key == "statTrak") item.statTrak = std::stoi(raw);
+			else if (key == "statTrak") item.statTrak = ParseInt(raw);
 			else if (key == "weaponTag") {
 				// Убираем кавычки для строковых значений
 				if (raw.length() >= 2 && raw[0] == '"' && raw[raw.length()-1] == '"') {
