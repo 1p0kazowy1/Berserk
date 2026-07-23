@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include <map>
 #include <string>
+class CImageProxySource;
 ImU32 GetColorWithAlpha(ImU32 color);
 ImU32 GetRarityColor(int rarity);
 struct TabAnimation {
@@ -23,5 +24,9 @@ namespace W{
 	std::string GetRarityName(int rarity);
 	
 	bool DrawSkinTile(const char* text, const ImVec2& size, int rarity, bool isSelected = false);
+
+	// Draws an image aspect-fit and centered inside a tile spanning [tileMin, tileMax],
+	// reserving one line of text at the bottom (matching the tile-button layout).
+	void DrawTileImage(ImDrawList* dl, CImageProxySource* image, const ImVec2& tileMin, const ImVec2& tileMax, float rounding, float offsetY = 0.0f);
 
 }
