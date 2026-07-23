@@ -124,6 +124,8 @@ namespace S
             return;
 
         C_EconItemView* item_view_ = inventory->GetItemInLoadout(local_player->team(), 38);
+        if (!item_view_)
+            return;
         auto item_view_loadout = item_view_->get_static_data();
 
         if (!item_view_loadout)
@@ -330,7 +332,10 @@ namespace S
             if (pHudModelWeapon) {
 
                 if (nLastUpdatedWeaponEntry != pHudModelWeapon->m_hOwnerEntity().GetEntryIndex()) {
-                    const auto targetSubclassID = m_subclassIdMap.at(pWeaponInLoadoutItemView->m_iItemDefinitionIndex());
+                    const auto itSubclass = m_subclassIdMap.find(pWeaponInLoadoutItemView->m_iItemDefinitionIndex());
+                    if (itSubclass == m_subclassIdMap.end())
+                        return;
+                    const auto targetSubclassID = itSubclass->second;
 
                     pWeaponItemView->m_iItemDefinitionIndex() = pWeaponInLoadoutItemView->m_iItemDefinitionIndex();
 

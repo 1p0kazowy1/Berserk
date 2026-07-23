@@ -7,6 +7,11 @@ CCSInventoryManager* CCSInventoryManager::GetInstance() {
     using FnGetInstanceS = CCSInventoryManager * (__fastcall*)();
     static FnGetInstanceS oGetInstanceS = reinterpret_cast<FnGetInstanceS>(M::FindPattern(L"client.dll", "48 8d 05 ?? ?? ?? ?? c3 cc cc cc cc cc cc cc cc 8b 91 ?? ?? ?? ?? b8"));
 
+    if (!oGetInstanceS) {
+        printf("[E] Failed to resolve CCSInventoryManager::GetInstance\n");
+        return nullptr;
+    }
+
     return oGetInstanceS();
 }
 
@@ -23,6 +28,11 @@ CGCClientSharedObjectCache* CGCClient::FindSOCache(SOID_t ID,
             0x0
         )
         );
+
+    if (!oFindSOCache) {
+        printf("[E] Failed to resolve CGCClient::FindSOCache\n");
+        return nullptr;
+    }
 
     return oFindSOCache(this, ID, bCreateIfMissing);
 }

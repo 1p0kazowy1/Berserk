@@ -25,7 +25,12 @@ static bool is_paint_kit_for_weapon(C_PaintKit* paint_kit, C_EconItemDefinition*
 
 bool skinsDump() {
     vecDumpedItems.clear();
-    auto item_schema = I::iclient->get_econ_item_system()->get_econ_item_schema();
+    if (!I::iclient)
+        return false;
+    auto item_system = I::iclient->get_econ_item_system();
+    if (!item_system)
+        return false;
+    auto item_schema = item_system->get_econ_item_schema();
     if (!item_schema)
     {
         return false;
@@ -147,6 +152,7 @@ bool skinsDump() {
 
     }
 
+    return false;
 }
 namespace INVENTORY {
     static bool dumped = false;

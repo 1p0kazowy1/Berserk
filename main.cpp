@@ -31,14 +31,20 @@ DWORD WINAPI MainThread(LPVOID lpReserved)
 	}
 	while (!modules_loaded) {
 		if (!I::initialize()) {
-			// Initialization failed
+			printf("[main] Interface initialization failed, retrying...\n");
+			Sleep(500);
+			continue;
 		}
 		if (!H::Setup()) {
-			// Hook setup failed
+			printf("[main] Hook setup failed, retrying...\n");
+			H::Destroy();
+			Sleep(500);
+			continue;
 		}
-
 		if (!Schema::Setup()) {
-			// Schema setup failed
+			printf("[main] Schema setup failed, retrying...\n");
+			Sleep(500);
+			continue;
 		}
 
 		modules_loaded = true;

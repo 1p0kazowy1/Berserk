@@ -9,6 +9,8 @@ void* find_hud_element(const char* hud)
 
     if (find_hud)
         return find_hud(hud);
+
+    return nullptr;
 }
 
 

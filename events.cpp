@@ -56,8 +56,12 @@ void CEvents::PlayerDeath(CGameEvent* event)
 
 
 			auto pawn = C_CSPlayerPawn::GetLocalPawn();
+			if (!pawn)
+				return;
 
 			auto local_inventory = CCSPlayerInventory::GetInstance();
+			if (!local_inventory)
+				return;
 			const auto econ_item_view = local_inventory->GetItemInLoadout(static_cast<int32_t>(pawn->team()), NULL);
 			if (!econ_item_view)
 				return;
@@ -79,7 +83,11 @@ void CEvents::PlayerDeath(CGameEvent* event)
 void CEvents::RoundStart(CGameEvent* event) {
 
 	auto pawn = C_CSPlayerPawn::GetLocalPawn();
+	if (!pawn)
+		return;
 	auto services = pawn->GetWeaponServices();
+	if (!services)
+		return;
 	c_network_utl_vector<CBaseHandle> weap = services->m_hMyWeapons();
 	for (unsigned int i = 0; i < weap.m_size; ++i) {
 		auto handle = weap.m_elements[i];
@@ -87,6 +95,8 @@ void CEvents::RoundStart(CGameEvent* event) {
 		if (!weapon)
 			continue;
 		auto vdata = weapon->GetWeaponVData();
+		if (!vdata)
+			continue;
 		uint32_t type = vdata->m_WeaponCategory();
 		if (type == 1u) { // допустим 1 = melee, 2 = other
 
@@ -111,7 +121,7 @@ void CEvents::LocalPlayerDeath(CGameEvent* event) {
 }
 // main 
 void CEvents::FireGameEvent(CGameEvent* event) {
-	if (!I::engine->is_connected() || !I::engine->is_in_game())
+	if (!I::engine || !I::engine->is_connected() || !I::engine->is_in_game())
 		return;
 	std::string name = event->GetName();
 
