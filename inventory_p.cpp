@@ -123,6 +123,30 @@ static bool ParseBool(const std::string& v, bool def)
 	return def;
 }
 
+// Safe numeric conversions: config files are untrusted input (they can be
+// hand-edited or shared between users). std::sto* throw on malformed input,
+// which would otherwise propagate uncaught and crash the host process.
+static unsigned long long SafeToU64(const std::string& v, unsigned long long def = 0)
+{
+	try { return std::stoull(v); } catch (...) { return def; }
+}
+static long long SafeToI64(const std::string& v, long long def = 0)
+{
+	try { return std::stoll(v); } catch (...) { return def; }
+}
+static unsigned long SafeToUL(const std::string& v, unsigned long def = 0)
+{
+	try { return std::stoul(v); } catch (...) { return def; }
+}
+static int SafeToInt(const std::string& v, int def = 0)
+{
+	try { return std::stoi(v); } catch (...) { return def; }
+}
+static float SafeToFloat(const std::string& v, float def = 0.0f)
+{
+	try { return std::stof(v); } catch (...) { return def; }
+}
+
 static std::string EquippedItemToJson(const EquippedItemInfo& item)
 {
 	char buf[256];
@@ -175,10 +199,10 @@ static std::vector<EquippedItemInfo> ParseEquippedJsonArray(const std::string& t
 			while (val_end < obj.size() && obj[val_end] != ',' && obj[val_end] != '}') val_end++;
 			std::string raw = Trim(obj.substr(vstart, val_end - vstart));
 
-			if (key == "itemID") item.itemID = std::stoull(raw);
-			else if (key == "team") item.team = std::stoi(raw);
-			else if (key == "slot") item.slot = std::stoi(raw);
-			else if (key == "timestamp") item.timestamp = (time_t)std::stoll(raw);
+			if (key == "itemID") item.itemID = SafeToU64(raw);
+			else if (key == "team") item.team = SafeToInt(raw);
+			else if (key == "slot") item.slot = SafeToInt(raw);
+			else if (key == "timestamp") item.timestamp = (time_t)SafeToI64(raw);
 
 			o = val_end;
 			if (o < obj.size() && obj[o] == ',') o++;
@@ -231,16 +255,16 @@ static std::vector<PersistedEconItem> ParseJsonArray(const std::string& text)
 			while (val_end < obj.size() && obj[val_end] != ',' && obj[val_end] != '}') val_end++;
 			std::string raw = Trim(obj.substr(vstart, val_end - vstart));
 			// assign
-			if (key == "itemID") item.itemID = std::stoull(raw);
-			else if (key == "defIndex") item.defIndex = (unsigned int)std::stoul(raw);
-			else if (key == "quality") item.quality = std::stoi(raw);
-			else if (key == "rarity") item.rarity = std::stoi(raw);
-			else if (key == "paintKit") item.paintKit = (float)std::stof(raw);
-			else if (key == "paintSeed") item.paintSeed = (float)std::stof(raw);
-			else if (key == "paintWear") item.paintWear = (float)std::stof(raw);
+			if (key == "itemID") item.itemID = SafeToU64(raw);
+			else if (key == "defIndex") item.defIndex = (unsigned int)SafeToUL(raw);
+			else if (key == "quality") item.quality = SafeToInt(raw);
+			else if (key == "rarity") item.rarity = SafeToInt(raw);
+			else if (key == "paintKit") item.paintKit = SafeToFloat(raw);
+			else if (key == "paintSeed") item.paintSeed = SafeToFloat(raw);
+			else if (key == "paintWear") item.paintWear = SafeToFloat(raw);
 			else if (key == "legacy") item.legacy = ParseBool(raw, false);
 			else if (key == "unusual") item.unusual = ParseBool(raw, false);
-			else if (key == "statTrak") item.statTrak = std::stoi(raw);
+			else if (key == "statTrak") item.statTrak = SafeToInt(raw);
 			else if (key == "weaponTag") {
 				// Убираем кавычки для строковых значений
 				if (raw.length() >= 2 && raw[0] == '"' && raw[raw.length()-1] == '"') {
